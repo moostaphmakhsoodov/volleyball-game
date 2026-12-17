@@ -228,7 +228,7 @@
           vs ? "Siz (chap): A  D  W" : "Chap: A  D  W      O'ng: \u2190  \u2192  \u2191",
           W / 2, 238, 13, "#ff8a80"
         );
-        text("\u2191\u2193 tanlash   Enter: boshlash   1-4: tez boshlash", W / 2, 266, 11, "#ddd");
+        text("\u2191\u2193 tanlash   Enter: boshlash   1-4: tez boshlash   M: tovush", W / 2, 266, 10, "#ddd");
         text(C.WIN_SCORE + " ochkogacha, kamida " + C.WIN_BY + " ochko farq bilan", W / 2, 285, 11, "#ddd");
         return;
       }
@@ -253,7 +253,7 @@
     }
 
     // alpha: 0..1, ikki mantiq kadri orasidagi joy (silliq harakat uchun)
-    function draw(g, alpha) {
+    function draw(g, alpha, ui) {
       ctx.clearRect(0, 0, W, H);
       drawBackground();
       drawNet();
@@ -262,6 +262,7 @@
       drawBall(g.ball, alpha);
       if (g.phase !== "MENU") drawHud(g);
       drawMessages(g);
+      if (ui && ui.muted) text("tovush o'chiq (M)", W - 8, H - 10, 10, "#fff", "right");
     }
 
     resize();

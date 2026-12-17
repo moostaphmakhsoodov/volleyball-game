@@ -5,7 +5,7 @@ const SRC = require("path").join(__dirname, "..", "src") + "/";
 const ctx = { console };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
-for (const f of ["config.js", "physics.js", "game.js", "ai.js"]) {
+for (const f of ["config.js", "physics.js", "game.js", "ai.js", "sound.js"]) {
   vm.runInContext(fs.readFileSync(SRC + f, "utf8"), ctx, { filename: f });
 }
 const VB = ctx.VB;
@@ -391,6 +391,104 @@ console.log("17. Qiyin AI xatolari kam: setka va 3-tegish xatolari deyarli yo'q,
   console.log("     qiyin vs qiyin, rozigryshlar: " + total + " (setka=" + r.net + ", tegish=" + r.touch + ", yer=" + r.ground + "), kadrlar=" + r.frames);
   check("qiyin AI setkaga kam uradi", r.net <= Math.max(1, Math.floor(total * 0.1)), r.net + "/" + total);
   check("qiyin AI uzoq rozigrysh o'ynaydi (60000 kadrda 500+ o'tish)", r.crosses >= 500, r.crosses);
+}
+
+
+console.log("18. Tovush hodisalari (game.events)");
+{
+  const types = (g) => g.events.map((e) => e.type);
+  const g = VB.createGame();
+  g.step(NONE, NONE, { nav: 1 });
+  check("menyuda nav hodisasi", types(g).includes("nav"));
+  g.step(NONE, NONE, { start: true });
+  check("boshlashda select va ready", types(g).includes("select") && types(g).includes("ready"), types(g));
+  let sawGo = false;
+  for (let i = 0; i < 40; i++) { g.step(NONE, NONE, {}); if (types(g).includes("go")) sawGo = true; }
+  check("READY tugagach go hodisasi", sawGo);
+  g.step({ left: false, right: false, jump: true }, NONE, {});
+  check("sakrashda jump hodisasi (chap)", g.events.some((e) => e.type === "jump" && e.side === "L"), types(g));
+  g.step({ left: false, right: false, jump: true }, NONE, {});
+  check("havoda jump hodisasi yo'q", !types(g).includes("jump"));
+  // zarba
+  const p = g.players.L;
+  g.ball.x = p.x; g.ball.y = p.y - 20; g.ball.vx = 0; g.ball.vy = 1; p.touching = false;
+  // sakrash tugagach yerga tushsin
+  for (let i = 0; i < 40; i++) g.step(NONE, NONE, {});
+  const g2 = VB.createGame(); g2.step(NONE, NONE, { start: true });
+  while (g2.phase !== "PLAYING") g2.step(NONE, NONE, {});
+  const q = g2.players.L;
+  g2.ball.x = q.x; g2.ball.y = q.y - 20; g2.ball.vx = 0; g2.ball.vy = 1; q.touching = false;
+  g2.step(NONE, NONE, {});
+  check("zarbada hit hodisasi", g2.events.some((e) => e.type === "hit" && e.side === "L"), types(g2));
+  // setka
+  g2.lastTouchSide = "L"; g2.touchCount = 1;
+  g2.ball.x = C.NET_X - 40; g2.ball.y = 230; g2.ball.vx = 10; g2.ball.vy = 0;
+  let evs = [], objs = [];
+  for (let i = 0; i < 10 && g2.phase === "PLAYING"; i++) { g2.step(NONE, NONE, {}); evs = evs.concat(types(g2)); objs = objs.concat(g2.events); }
+  check("setkada net va point hodisalari", evs.includes("net") && evs.includes("point"), evs);
+  check("point hodisasi sababi 'net' va g'olib o'ng", objs.some((e) => e.type === "point" && e.reason === "net" && e.side === "R"), JSON.stringify(objs));
+  // g'alaba
+  const g3 = VB.createGame(); g3.step(NONE, NONE, { start: true });
+  while (g3.phase !== "PLAYING") g3.step(NONE, NONE, {});
+  g3.score.L = 0; g3.score.R = 14;
+  let wins = 0;
+  const away = { left: false, right: true, jump: false };
+  for (let i = 0; i < 400 && g3.phase !== "GAME_OVER"; i++) { g3.step(away, NONE, {}); if (types(g3).includes("win")) wins++; }
+  check("g'alabada win hodisasi", g3.phase === "GAME_OVER" && wins === 1, g3.phase + " wins=" + wins);
+}
+
+console.log("19. Sound moduli: soxta AudioContext bilan xatosiz ishlaydi");
+{
+  const calls = { osc: 0, noise: 0 };
+  function node() {
+    const n = new Proxy(function () {}, {
+      get(_, k) {
+        if (k === "currentTime") return 0;
+        if (k === "sampleRate") return 44100;
+        if (k === "state") return "running";
+        if (k === "getChannelData") return () => new Float32Array(22050);
+        if (k === "destination") return node();
+        if (k === "gain" || k === "frequency") return node();
+        return node();
+      },
+      apply() { return node(); },
+      set() { return true; },
+    });
+    return n;
+  }
+  function FakeAC() {
+    return {
+      state: "suspended", sampleRate: 44100, currentTime: 0, destination: {},
+      resume() { this.state = "running"; },
+      createGain: () => node(),
+      createBuffer: () => node(),
+      createOscillator: () => { calls.osc++; return node(); },
+      createBufferSource: () => { calls.noise++; return node(); },
+      createBiquadFilter: () => node(),
+    };
+  }
+  ctx.AudioContext = FakeAC;
+  ctx.localStorage = { _v: {}, getItem(k) { return this._v[k] || null; }, setItem(k, v) { this._v[k] = v; } };
+  const s = VB.createSound();
+  check("boshida o'chirilmagan", s.isMuted() === false);
+  s.play([{ type: "hit", side: "L" }]);
+  check("unlock oldidan tovush chalinmaydi", calls.osc === 0);
+  s.unlock();
+  const all = ["hit", "jump", "net", "win", "ready", "go", "nav", "select"].map((t) => ({ type: t, side: "R" }))
+    .concat([{ type: "point", reason: "ground" }, { type: "point", reason: "net" }, { type: "point", reason: "touch" }]);
+  let threw = false;
+  try { s.play(all); } catch (e) { threw = true; console.log(e); }
+  check("barcha hodisalar xatosiz chalinadi", !threw);
+  check("tovush yaratildi (osc va shovqin)", calls.osc > 10 && calls.noise >= 3, JSON.stringify(calls));
+  check("noma'lum hodisa xato bermaydi", (() => { try { s.play([{ type: "x" }]); return true; } catch (e) { return false; } })());
+  const before = calls.osc;
+  check("M: o'chirish", s.toggleMute() === true && s.isMuted() === true);
+  s.play(all);
+  check("o'chirilganda tovush chalinmaydi", calls.osc === before);
+  check("tanlov saqlandi", ctx.localStorage._v.vb_muted === "1");
+  check("yoqish", s.toggleMute() === false);
+  const s2 = VB.createSound();
+  check("saqlangan tanlov o'qiladi (yoqilgan)", s2.isMuted() === false);
 }
 
 console.log("\nNatija: " + pass + " ok, " + fail + " xato");

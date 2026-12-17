@@ -12,7 +12,7 @@ Brauzerda ishlaydigan 2D voleybol o'yini (HTML + JavaScript). Ikki kishi bitta k
 | Sakrash | `W` | `↑` |
 
 - Menyuda: `↑` `↓` tanlash, `Enter` yoki `Space` boshlash, `1`-`4` tez boshlash
-- `P` pauza, `Esc` menyu
+- `P` pauza, `Esc` menyu, `M` tovushni o'chirish/yoqish
 
 ## Qoidalar
 
@@ -39,6 +39,7 @@ src/physics.js    to'p va o'yinchi fizikasi
 src/game.js       qoidalar va holatlar mashinasi
 src/ai.js         kompyuter o'yinchi
 src/input.js      klaviatura
+src/sound.js      tovushlar (WebAudio, tashqi fayllarsiz)
 src/render.js     chizish
 src/main.js       o'yin sikli
 tests/            mantiq testlari (node tests/logic.test.js)

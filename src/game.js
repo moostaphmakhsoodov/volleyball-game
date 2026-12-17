@@ -65,6 +65,7 @@
     }
 
     function startGame() {
+      g.events.push({ type: "select" });
       g.aiLevel = C.MENU_ITEMS[g.menuIndex].ai;
       g.score.L = 0;
       g.score.R = 0;
@@ -93,6 +94,7 @@
       g.timer = C.READY_FRAMES;
       g.message = "Tayyor!";
       g.subMessage = "Xizmat: " + nameOf(g.serveSide);
+      g.events.push({ type: "ready" });
     }
 
     // ---- Qoidalar ----
@@ -167,6 +169,8 @@
     }
 
     function stepPlayers(inL, inR) {
+      if (inL.jump && g.players.L.y >= C.PLAYER_GROUND_Y) g.events.push({ type: "jump", side: LEFT });
+      if (inR.jump && g.players.R.y >= C.PLAYER_GROUND_Y) g.events.push({ type: "jump", side: RIGHT });
       P.stepPlayer(g.players.L, inL, C);
       P.stepPlayer(g.players.R, inR, C);
     }
@@ -223,7 +227,10 @@
 
       if (g.phase === "MENU") {
         var n = C.MENU_ITEMS.length;
-        if (actions.nav) g.menuIndex = (g.menuIndex + actions.nav + n) % n;
+        if (actions.nav) {
+          g.menuIndex = (g.menuIndex + actions.nav + n) % n;
+          g.events.push({ type: "nav" });
+        }
         if (actions.pick && actions.pick >= 1 && actions.pick <= n) {
           g.menuIndex = actions.pick - 1;
           startGame();
@@ -250,6 +257,7 @@
           g.phase = "PLAYING";
           g.message = "";
           g.subMessage = "";
+          g.events.push({ type: "go" });
         }
       } else if (g.phase === "PLAYING") {
         stepPlaying(inL, inR);
