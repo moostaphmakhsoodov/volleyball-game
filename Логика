@@ -1,0 +1,396 @@
+LOGIKA: VOLEYBOL O'YINI
+
+Maqsad: bu fayl o'yin dasturi yozilganda ma'lumot olinadigan manba.
+Unda boshqa voleybol o'yinlarining logikasi va bizning o'yin logikasi bor.
+
+Boshqa fayllar: "O'yin xaqida" (qoidalar), "Архитектор" (tuzilish).
+
+Belgilar:
+[MANBA]  = internetdagi o'yin kodidan yoki tavsifidan olingan ma'lumot.
+[TAKLIF] = bizning o'yin uchun mening taklifim (hali tasdiqlanmagan,
+           birgalikda o'zgartiramiz).
+[SAVOL]  = hal qilinishi kerak bo'lgan masala.
+
+Koordinatalar: x chapdan o'ngga o'sadi, y tepadan PASTGA o'sadi
+(canvas dagidek). Shuning uchun yuqoriga sakrash tezligi manfiy.
+
+
+=====================================================
+1-QISM. BIZNING O'YINNING ASOSIY LOGIKASI (ustuvor, TASDIQLANGAN)
+=====================================================
+Quyidagi qarorlar foydalanuvchi tomonidan tasdiqlangan (2026-12-17).
+Ular boshqa o'yinlar logikasidan ustun turadi.
+
+1. Har tarafda BITTADAN o'yinchi: chap va o'ng. O'rtada setka.
+
+2. To'p yerga tegsa -> to'p tushgan tarafning QARSHI tarafiga ochko.
+
+3. To'p setkaga tegsa:
+   - faqat JORIY rozigrysh tugaydi va yangi rozigrysh boshlanadi;
+   - butun o'yin va hisob nolga TUSHMAYDI, ochkolar o'z joyida qoladi;
+   - to'pga setkadan oldin oxirgi tekkan taraf xato qilgan hisoblanadi,
+     qarshi tarafga 1 ochko yoziladi.
+   Misol: chap o'yinchi to'pga tekkizdi, keyin to'p setkaga tegdi ->
+   o'ng o'yinchiga 1 ochko yoziladi va yangi rozigrysh boshlanadi
+   (to'p o'ng o'yinchidan boshlanadi).
+
+4. Xizmat NAVBAT BILAN beriladi (chapdan, o'ngdan, chapdan, ...), ochko
+   kimga borishidan qat'i nazar. Setka xatosidan keyin ham shu qoida
+   amal qiladi (alohida istisno yo'q).
+
+5. To'pga tegishlar limiti: bir taraf to'pga ketma-ket 3-marta tegsa
+   (to'p qarshi tarafga o'tmasdan), 3-tegishda qarshi tarafga ochko.
+   Qarshi taraf to'pga tegsa, hisob qaytadan boshlanadi.
+
+6. G'alaba sharti (o'yin qachon tugaydi): 15 ochkoga yetgan va
+   raqibdan kamida 2 ochko ko'p bo'lgan taraf yutadi. 14:14 bo'lsa,
+   2 ochko farq bo'lguncha davom etadi. 25 ochko va setlar KERAK EMAS.
+
+7. To'qnashuv: TO'RTBURCHAK usulida (|dx| va |dy| chegarasi bo'yicha).
+
+8. O'yinchi harakati: yurish, sakrash, sakrab turib to'pga ODDIY zarba.
+   Kuchli zarba (power hit) va yiqilib sakrash (dive) KERAK EMAS.
+
+9. Rejimlar: hozir bitta kompyuterda 2 kishi. Kompyuterga qarshi (AI)
+   keyinroq qo'shiladi.
+
+10. Texnologiya: HTML + JavaScript (Canvas).
+
+
+=====================================================
+2-QISM. PIKACHU VOLLEYBALL LOGIKASI [MANBA]
+=====================================================
+Manba: gorisanson/pikachu-volleyball (physics.js, pikavolley.js).
+Bu 1997 yilgi asl o'yinning teskari muhandislik orqali qayta yaratilgan
+JavaScript versiyasi. Barcha hisob BUTUN SONLARDA, har kadrda bajariladi
+(delta-vaqt yo'q).
+
+2.1 Maydon va setka
+- Maydon kengligi GROUND_WIDTH = 432, yarmi GROUND_HALF_WIDTH = 216.
+- Maydon balandligi 304.
+- Setka ustuni markazi x = 216, yarim kengligi NET_PILLAR_HALF_WIDTH = 25
+  (ya'ni x 191 dan 241 gacha).
+- Setka ustunining tepasi: y = 176 (yuqori chegara) va y = 192 (pastki
+  chegara). Setkadan yuqorida to'p erkin o'tadi.
+
+2.2 To'p
+- BALL_RADIUS = 20.
+- Yerga tegish chizig'i: BALL_TOUCHING_GROUND_Y_COORD = 252 (to'p
+  markazining y si).
+- Boshlang'ich holat: x = 56 (o'ng tomon xizmat qilsa x = 376), y = 0,
+  yVelocity = 1.
+- Tortishish: har kadrda yVelocity += 1.
+- Yon devorlar: agar x + xVelocity < 20 yoki > 432 bo'lsa,
+  xVelocity = -xVelocity.
+- Shift (maydonning yuqori chegarasi): agar y + yVelocity < 0 bo'lsa, yVelocity = 1.
+- Setka bilan to'qnashuv (devor va shiftdan keyin tekshiriladi):
+  agar |x - 216| < 25 va y > 176 bo'lsa:
+    - agar y <= 192 va yVelocity > 0: yVelocity = -yVelocity
+      (setka ustiga tushib sakraydi);
+    - aks holda xVelocity setkadan uzoqlashadigan qilib o'zgartiriladi:
+      x < 216 bo'lsa -|xVelocity|, x > 216 bo'lsa +|xVelocity|.
+- Yer: agar y + yVelocity > 252 bo'lsa: yVelocity = -yVelocity, y = 252,
+  va "to'p yerga tegdi" belgisi qaytariladi. Tezlik so'nmaydi.
+- Aks holda: y += yVelocity, x += xVelocity, keyin yVelocity += 1.
+- Tezlik chegarasi (maksimal) topilmadi.
+
+2.3 O'yinchi
+- Gorizontal tezlik: yurishda 6 piksel/kadr, yiqilib sakrashda (dive) 8
+  piksel/kadr.
+- Chegaralar: 1-o'yinchi x [32, 184], 2-o'yinchi x [248, 400].
+  Setka bilan alohida to'qnashuv yo'q, o'yinchi shu chegaralar bilan
+  setkadan o'tolmaydi.
+- Zamin: o'yinchi y = 244.
+- Sakrash: yerda turganda yuqoriga bosilsa yVelocity = -16.
+- O'yinchi tortishishi: har kadrda y += yVelocity, havoda yVelocity += 1.
+- Kuchli zarba (power hit):
+    - havoda (sakrash holatida) bosilsa -> zarba holatiga o'tadi;
+    - yerda turib va chapga/o'ngga bosilgan bo'lsa -> yiqilib sakrash
+      (dive): yVelocity = -5, gorizontal 8 piksel/kadr.
+- O'yinchi holatlari: 0 yerda, 1 sakrash, 2 kuchli zarba, 3 yiqilib
+  sakrash, 4 yotib qolgan (qisqa vaqt harakat qila olmaydi).
+
+2.4 To'p va o'yinchi to'qnashuvi
+- Aniqlash: |ball.x - player.x| <= 32 va |ball.y - player.y| <= 32
+  (kvadrat o'lchamli tekshiruv). Bir tegishda faqat bir marta ishlaydi.
+- Oddiy zarba:
+    xVelocity = -floor(|ball.x - player.x| / 3) (to'p chap tomonda bo'lsa)
+    yoki +floor(...) (o'ng tomonda bo'lsa); |xVelocity| <= 10.
+    Agar xVelocity = 0 bo'lsa, tasodifiy -1, 0 yoki 1.
+    yVelocity = -max(|yVelocity|, 15).
+- Kuchli zarba:
+    xVelocity = (|xDirection| + 1) * 10, raqib tomonga yo'nalgan
+    (10 dan 30 gacha).
+    yVelocity = max(|yVelocity|, 15) * yDirection * 2.
+    Zarbadan keyin to'pning tushadigan joyi qayta hisoblanadi.
+
+2.5 Raund va ochko
+- Ochko tekshiruvi: to'p yerga tegganda, to'pning x i < 216 bo'lsa
+  2-o'yinchiga, aks holda 1-o'yinchiga ochko.
+- Ochko olgan taraf keyingi xizmatni qiladi.
+- Hisob: har ochko +1. winningScore = 15, 15 ga yetgan taraf g'olib
+  (farq talab qilinmaydi).
+- Ochkodan keyin (o'yin tugamagan bo'lsa): 6 kadr sekin harakat
+  (5 FPS), keyin qorayish, keyin "Ready" xabari, keyin yangi raund.
+
+2.6 Holatlar mashinasi (kadrlar soni bilan)
+- Tezlik: normalFPS = 25, sekin harakat 5 FPS (6 kadr).
+- intro (165 kadr) -> menu -> afterMenuSelection (15) ->
+  beforeStartOfNewGame (15) -> startOfNewGame (71) -> round.
+- round: har kadrda fizika yurgiziladi; ochko aniqlansa roundEnded=true;
+  o'yin tugamagan bo'lsa -> afterEndOfRound (5 kadr) ->
+  beforeStartOfNextRound (30 kadr, "Ready" xabari) -> round.
+- Agar o'yin tugagan bo'lsa -> gameEnd (211 kadr) -> intro.
+
+2.7 Kompyuter AI
+- Tushish nuqtasini bashorat qilish: to'pning kelajakdagi yo'li
+  devor, shift, setka va tortishish bilan modellashtiriladi, y > 252 bo'lgan
+  paytdagi x qaytariladi. Hisob 1000 qadam bilan cheklanadi.
+- Jasurlik (boldness): har raundda tasodifiy 0 dan 4 gacha.
+- Harakat: nishon x = bashorat qilingan tushish nuqtasi. Agar to'p
+  uzoq (>100) bo'lsa va boshqa tarafga tushsa, o'z tarafining o'rtasiga
+  qaytadi. |nishon - player.x| > boldness + 8 bo'lsa nishon tomonga yuradi.
+- Sakrash: yerda turganda, to'p pastga tushayotgan, yaqin
+  (|dx| < 32) va balandligi mos bo'lsa sakraydi.
+- Havoda: to'pga yaqinlashadi; to'pga juda yaqin (|dx|<48, |dy|<48)
+  bo'lsa kuchli zarba qilish-qilmaslikni hal qiladi: raqib o'ynayotgan
+  joydan uzoqroqqa (>64 piksel) tushadigan yo'nalishni tanlaydi.
+- Jasurlik yuqori bo'lsa, AI uzoqdagi to'pga ham intiladi va ko'proq
+  sakraydi, kam yiqilib sakraydi.
+
+
+=====================================================
+3-QISM. SLIME VOLLEYBALL LOGIKASI [MANBA]
+=====================================================
+Manba: "The Curious Physics of Slime Volleyball" maqolasi, CSlime
+(C klon), Java manbalari.
+
+- To'p va slime ikkalasi DOIRA. Slime ning pastki yarmi ko'rinmaydi.
+- To'qnashuv: markazlar orasidagi masofa <= radiuslar yig'indisi.
+- Tartib:
+    1) to'p slime dan tashqariga suriladi (keyingi kadrda yana
+       to'qnashmasligi uchun);
+    2) keyin tezlik yangilanadi.
+- Tezlikni yangilash: elastik to'qnashuv formulasi (impuls va energiya
+  saqlanishi, nuqta ko'paytma shakli). Slime massasi 1, to'pniki ~0 deb
+  olinadi: slime tezligi o'zgarmaydi, massa nisbati koeffitsienti 2 ga
+  teng bo'ladi.
+- Tezlik faqat to'p slime ga YAQINLASHAYOTGANDA yangilanadi
+  (nuqta ko'paytma <= 0), uzoqlashayotganda emas.
+- Nol bo'linishdan saqlanish uchun masofaga minimal chegara (FUDGE).
+- Yangi tezliklar MAX_VELOCITY_X va MAX_VELOCITY_Y bilan
+  cheklanadi.
+- Haqiqiy fizikadan farq: to'p keyingi tezligiga slime ning joriy
+  tezligi qo'shiladi, natijada to'pni "ushlab turish" va nazorat qilish
+  osonlashadi.
+- "Fudge" koeffitsientlari o'yin hissini sozlash uchun mo'ljallangan.
+- Maqolada aniq sonlar (tortishish, tezlik, o'lcham) berilmagan.
+
+
+=====================================================
+4-QISM. BLOBBY VOLLEY LOGIKASI [MANBA]
+=====================================================
+Manba: Wikipedia, Blobby Volley 2 (libregamewiki, GitHub).
+
+- Har tarafda bitta "blob", bosh bilan uradi. Ekran chetlari devor.
+- Ochkoni FAQAT xizmat qilayotgan taraf oladi:
+    - xizmat qilayotgan taraf rozigryshni yutsa -> +1 ochko;
+    - qabul qilayotgan taraf yutsa -> xizmat huquqi unga o'tadi,
+      ochko berilmaydi.
+- Xatolar:
+    - to'p o'z tarafingda yerga tegdi;
+    - bir taraf to'pga ketma-ket 3 martadan ko'p tegdi
+      (xizmatdagi zarba ham tegish hisoblanadi).
+- Bir o'yinchi ketma-ket bir necha marta tega oladi (3 martagacha).
+- G'alaba: kamida 15 ochko va 2 ochko farq.
+- Blobby Volley 2 da o'yin tezligi va qoidalarni o'zgartirish mumkin
+  (masalan, "Quick Game": 10 ochko).
+- Rejimlar: kompyuterga qarshi, bitta kompyuterda ikki kishi, tarmoq.
+- Botlar alohida skriptlarda (Lua) yoziladi, sozlamalar XML da.
+
+
+=====================================================
+5-QISM. HAQIQIY VOLEYBOL LOGIKASI (taqqoslash uchun) [MANBA]
+=====================================================
+- Rally-point: har rozigrysh ochko beradi.
+- Har taraf 3 martagacha tegadi; bir o'yinchi ketma-ket 2 marta
+  tegmaydi.
+- To'p setkaga tegsa va tegishlar qolgan bo'lsa, o'yin davom etadi.
+- Xizmat orqa chiziqdan, to'p antennalar orasidan o'tishi kerak.
+- Xizmat huquqini olgan taraf rotatsiya qiladi.
+- Set 25 ochko (hal qiluvchi 5-set 15), 2 ochko farq.
+Batafsil: "O'yin xaqida" faylining 2-qismi.
+
+
+=====================================================
+6-QISM. BIZNING O'YIN LOGIKASI (TASDIQLANGAN QARORLAR + TAKLIF)
+=====================================================
+Pikachu Volleyball ga asoslanadi (u eng aniq hujjatlashtirilgan).
+Tasdiqlangan qoidalar 1-qismda. Bu yerda ularning dasturdagi ko'rinishi.
+
+6.1 Har kadrda bajariladigan tartib
+  1. Kiritishni o'qish (klaviatura).
+  2. O'yinchilarni harakatlantirish (yurish, sakrash, tortishish,
+     chegaralar).
+  3. To'pni harakatlantirish (tortishish, yon devor, shift).
+  4. To'p-o'yinchi to'qnashuvi (to'rtburchak), tegishlarni hisoblash.
+  5. To'p-setka to'qnashuvini tekshirish.
+  6. To'p-yer to'qnashuvini tekshirish.
+  7. Hodisalarni ishlov berish (ochko, g'alaba).
+  8. Chizish.
+
+6.2 Rozigrysh holati (har rozigryshda tozalanadi)
+    lastTouchSide   = null     // to'pga oxirgi tekkan taraf: LEFT yoki RIGHT
+    touchCount      = 0        // shu tarafning ketma-ket tegishlari soni
+    serveSide       = LEFT yoki RIGHT (navbat bilan almashadi)
+    score           = { LEFT: 0, RIGHT: 0 }   // rozigryshdan rozigryshga
+                                               // saqlanadi
+
+6.3 To'pga tegish logikasi (to'p-o'yinchi to'qnashganda)
+    side = tekkan o'yinchining tarafi
+    agar side == lastTouchSide:
+        touchCount += 1
+    aks holda:
+        lastTouchSide = side
+        touchCount = 1
+    agar touchCount >= 3:
+        xato(side)         // qarshi tarafga ochko, 6.6 ga qarang
+    aks holda:
+        to'pga zarba beriladi (6.7)
+  Eslatma [TAKLIF]: xizmatdagi zarba ham 1-tegish hisoblanadi.
+
+6.4 Setka logikasi (bizning qoida)
+    agar to'p setka to'rtburchagiga tegsa (|x - NET_X| < NET_HALF_WIDTH +
+    BALL_RADIUS va y > NET_TOP_Y kabi, to'p radiusini hisobga olib):
+        agar lastTouchSide == null: bunday bo'lishi mumkin emas
+            (xizmatdagi zarba tegish hisoblanadi).
+        aks holda: xato(lastTouchSide)
+    To'p setkadan sakrab qaytmaydi, rozigrysh darhol tugaydi.
+    Setka tepasidan yuqorida to'p erkin o'tadi.
+
+6.5 Yer logikasi
+    agar to'p yerga tegsa (y >= BALL_GROUND_Y):
+        agar to'p x < NET_X (chap tomonda tushdi) -> o'ng tarafga ochko
+        aks holda                                -> chap tarafga ochko
+  (Pikachu kabi: tushgan joyiga qarab hal qilinadi.)
+
+6.6 Ochko berish va rozigryshni tugatish
+    xato(loserSide):
+        winnerSide = loserSide ning qarshisi
+        score[winnerSide] += 1
+        holat POINT ga o'tadi
+    POINT tugagach:
+        agar g'olib bor (6.8) -> GAME_OVER
+        aks holda: serveSide almashadi (navbat bilan), holat READY
+    Hisob NOLGA TUSHMAYDI (setkaga tegsa ham).
+
+6.7 To'p-o'yinchi zarbasi (to'rtburchak, Pikachu dan, kuchli zarbasiz)
+    Aniqlash: |ball.x - player.x| <= 32 va |ball.y - player.y| <= 32
+    Bir tegishda faqat bir marta ishlaydi (to'qnashuv bayrog'i).
+    Zarba:
+        dx = ball.x - player.x
+        ball.xVelocity = floor(|dx| / 3), ishorasi dx ning ishorasi;
+        agar xVelocity == 0 bo'lsa, tasodifiy -1, 0 yoki 1
+        ball.yVelocity = -max(|ball.yVelocity|, 15)
+    Kuchli zarba, yiqilib sakrash yo'q.
+
+6.8 G'alaba sharti
+    agar max(score) >= 15 va |score.LEFT - score.RIGHT| >= 2:
+        yuqori hisobli taraf yutadi, GAME_OVER
+    Yuqori chegara yo'q (14:14 dan keyin 2 ochko farq bo'lguncha).
+
+6.9 Xizmat
+    serveSide birinchi rozigryshda LEFT [TAKLIF]; har rozigryshdan keyin
+    almashadi.
+    To'p serveSide tarafining tepasida paydo bo'ladi va pastga tushadi
+    (Pikachu: x = 56 yoki 376, y = 0, yVelocity = 1). Server o'yinchi
+    to'pga tegib xizmat qiladi.
+
+6.10 Holatlar mashinasi
+    MENU -> READY -> PLAYING -> POINT -> READY ... -> GAME_OVER
+    PLAYING da setka yoki yer yoki 3-tegish bo'lsa -> POINT.
+
+6.11 config.js uchun boshlang'ich sonlar
+  Pikachu Volleyball dan (boshlanish nuqtasi, o'ynab sozlaymiz):
+    GROUND_WIDTH = 432
+    GROUND_HEIGHT = 304
+    NET_X = 216, NET_HALF_WIDTH = 25, NET_TOP_Y = 176
+    BALL_RADIUS = 20
+    BALL_GROUND_Y = 252
+    PLAYER_SIZE = 64 (yarim o'lcham 32)
+    PLAYER_GROUND_Y = 244
+    GRAVITY = 1 (har kadrda yVelocity ga)
+    JUMP_VELOCITY = -16
+    PLAYER_SPEED = 6
+    LOGIC_FPS = 25
+    Chap o'yinchi x chegarasi: 32 dan 184 gacha
+    O'ng o'yinchi x chegarasi: 248 dan 400 gacha
+  Bizning tasdiqlangan qiymatlar:
+    WIN_SCORE = 15
+    WIN_BY = 2
+    TOUCH_LIMIT = 3          (3-tegish xato)
+    SERVE = "alternate"      (navbat bilan)
+    COLLISION = "rect"       (to'rtburchak)
+    PLAYERS_PER_SIDE = 1
+    POWER_HIT = false, DIVE = false
+    NET_HIT_RESETS_SCORE = false
+    AI = menyudan tanlanadi: yo'q / oson / o'rta / qiyin
+
+  Amalga oshirilgan (src/config.js) o'zgarishlar, Pikachu qiymatlaridan farqi:
+    FLOOR_Y = 276 (zamin chizig'i), BALL_GROUND_Y = 256 (= FLOOR_Y - radius)
+    Setka: NET_WIDTH = 10, NET_TOP_Y = 196 (doira-to'rtburchak tekshiruvi;
+      Pikachu ning "|x-216|<25 va y>176" shartiga teng)
+    Yon devorlar simmetrik: x < 20 yoki x > 412
+    Chap o'yinchi x: 32..179, o'ng o'yinchi x: 253..400 (setkaga tegmaydi)
+    SERVE_Y = 24 (to'p boshida ekranda to'liq ko'rinadi)
+    O'yinchi chizmada doira (radius 32), zarba to'rtburchagi 64 x 64.
+
+6.12 Kompyuter AI (AMALGA OSHIRILGAN: src/ai.js)
+    AI faqat o'yin holatini o'qiydi va { left, right, jump } qaytaradi.
+    Fizika va qoidalar o'zgarmagan. Kompyuter o'ng tarafda o'ynaydi
+    (config.js: AI_SIDE) va sakramaydi.
+    Algoritm:
+      1. To'pning yo'lini haqiqiy fizika bilan oldindan hisoblaydi
+         (devor, shift, tortishish) va to'p yerdagi o'yinchi tegish
+         balandligiga (y >= 212) qachon, qayerda tushishini topadi.
+      2. To'pga qayerdan tegsa (dx = 4..32 piksel), to'p setkaga tegmay
+         raqib tarafiga tushishini har variant uchun sinab ko'radi.
+         Yo'nalish: zarba paytida to'p o'yinchining qaysi tomonida
+         bo'lsa, to'p shu tomonga uchadi (xVelocity = |dx| / 3).
+      3. Variantlardan yetib boradiganlarini oladi (tezlik 6 piksel/kadr),
+         qo'shni masofalarda ham to'g'ri bo'ladiganlarini afzal ko'radi.
+      4. Raqibdan eng uzoqqa tushadigan variantni tanlaydi (qiyin).
+      5. Agar to'pni darhol o'tkazib bo'lmasa (masalan, burchakda), 2-tegish
+         rejasini ishlatadi: avval to'pni o'z tarafida qulay joyga
+         ko'taradi, keyin o'tkazadi. 3-tegish xato bo'lgani uchun ko'pi
+         bilan 2 marta teginadi.
+      6. To'p raqib tarafida bo'lsa, o'z tarafining o'rtasiga (x = 324) qaytadi.
+    Qiyinlik darajalari:
+      oson:  har 10 kadrda qayta hisoblaydi, xato +-24 px, 30% kadrda
+             harakat qilmaydi, variantni tasodifiy tanlaydi.
+      o'rta: har 4 kadrda, xato +-10 px, 5% kadrda harakat qilmaydi,
+             eng yaxshi 3 variantdan tasodifiy tanlaydi.
+      qiyin: har kadrda, xato +-2 px, eng yaxshi variantni tanlaydi.
+    Menyu: 1 = 2 o'yinchi, 2/3/4 = kompyuterga qarshi (oson/o'rta/qiyin).
+    Sinov natijalari (tests/logic.test.js): AI tasodifiy kiritishli
+    o'yinchini 12/12 yutadi (har uch darajada). Qiyin AI o'ziga qarshi
+    juda uzoq rozigryshlar o'ynaydi (setka xatosi deyarli yo'q).
+
+
+=====================================================
+7-QISM. QOLGAN OCHIQ SAVOLLAR
+=====================================================
+1. Birinchi xizmatni kim qiladi (chap yoki o'ng)? [TAKLIF: chap]
+2. Xizmatdagi zarba 1-tegish hisoblanadimi? [TAKLIF: ha]
+3. O'yinchi to'pga yerdan turib ham tegsa bo'ladimi, yoki faqat
+   sakrab turib? (hozir: ikkalasi ham mumkin, Pikachu kabi)
+4. O'yinchilar boshqaruvi tugmalari (Архитектор faylida taklif bor).
+
+
+Manbalar:
+- https://github.com/gorisanson/pikachu-volleyball
+- https://bill-prin.vercel.app/articles/curious-physics-of-slime-volleyball
+- https://github.com/jcarrano/cslime
+- https://en.wikipedia.org/wiki/Blobby_Volley
+- https://libregamewiki.org/Blobby_Volley_2
+- https://usavolleyball.org/PLAY/RULES-OF-VOLLEYBALL/

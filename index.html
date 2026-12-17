@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voleybol o'yini</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #12202e;
+      color: #cfe3f5;
+      font-family: system-ui, Arial, sans-serif;
+      overflow: hidden;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    canvas {
+      display: block;
+      border-radius: 8px;
+      box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+    }
+    .help {
+      font-size: 14px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .help b { color: #fff; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="432" height="304"></canvas>
+  <div class="help">
+    <b>Chap:</b> A / D / W &nbsp;|&nbsp; <b>O'ng:</b> &larr; / &rarr; / &uarr; &nbsp;|&nbsp;
+    <b>P</b> pauza &nbsp;|&nbsp; <b>Esc</b> menyu
+  </div>
+
+  <!-- Tartib muhim: config -> physics -> game -> ai -> input -> render -> main -->
+  <script src="src/config.js"></script>
+  <script src="src/physics.js"></script>
+  <script src="src/game.js"></script>
+  <script src="src/ai.js"></script>
+  <script src="src/input.js"></script>
+  <script src="src/render.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

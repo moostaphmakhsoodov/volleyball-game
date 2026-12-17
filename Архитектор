@@ -1,0 +1,213 @@
+ARXITEKTURA: VOLEYBOL O'YINI
+
+Maqsad: voleybolga o'xshash mavjud o'yinlarni o'rganib, ularning
+tuzilishidan o'zimizning o'yin uchun foydali narsalarni olish va
+o'yinni birgalikda yaratish uchun reja tuzish.
+
+Qoidalar "O'yin xaqida" faylida. Bu fayl faqat o'yinning TUZILISHI haqida.
+
+Belgilar: [MANBA] = internetdan olingan ma'lumot.
+          [TAKLIF] = bizning o'yin uchun mening taklifim (hali tasdiqlanmagan).
+
+
+=====================================================
+1-QISM. VOLEYBOLGA O'XSHASH O'YINLAR
+=====================================================
+
+1) Pikachu Volleyball (1997, Windows)
+- Ikki o'yinchi, 2D, yon tomondan ko'rinish, o'rtada setka.
+- Qoida: to'p yerga tushsa, qarshi tarafga ochko. Ochko olgan taraf
+  keyingi xizmatni qiladi. 15 ochkogacha o'ynaladi.
+- Ochkodan keyin qisqa sekin harakatdagi takror (slow-motion), keyin
+  "Ready" xabari va yangi rozigrysh.
+- Ochiq kodli JavaScript versiyasi bor (gorisanson/pikachu-volleyball).
+  Asl o'yin teskari muhandislik (reverse engineering) orqali qayta
+  yaratilgan.
+- Tuzilishi (MVC): physics.js (model: to'p, o'yinchi fizikasi va
+  kompyuter AI), view.js (chizish), pikavolley.js (controller:
+  holatlar mashinasi), keyboard.js, audio.js.
+- Holatlar (state machine): intro, menu, startOfNewGame, round,
+  afterEndOfRound, beforeStartOfNextRound, gameEnd.
+- Texnik: mantiq sekundiga qat'iy 25 kadr (FPS), delta-vaqt ishlatilmaydi,
+  fizika butun sonlar bilan har kadrda hisoblanadi. Maydon 432 x 304,
+  to'p radiusi 20, o'yinchi 64 x 64. Tortishish: har kadrda Y tezligiga +1.
+  Sakrash: Y tezligi -16. Chizish PixiJS (Canvas) orqali.
+- AI: har raundda tasodifiy "jasurlik" (0-4); to'pning kelajakdagi
+  yo'lini hisoblab, qayerga tushishini oldindan biladi.
+- Bizga foydali: holatlar mashinasi, MVC bo'linishi, qat'iy kadr tezligi,
+  AI to'p tushadigan joyni oldindan hisoblashi.
+
+2) Slime Volleyball (Java, klassik brauzer o'yini)
+- Ikki "slime" (yarim doira) va to'p. To'p va slime ikkalasi ham doira
+  sifatida hisoblanadi (slime ning pastki yarmi chizilmaydi).
+- To'qnashuv: markazlar orasidagi masofa radiuslar yig'indisidan kichik
+  yoki teng bo'lsa, to'qnashuv bor.
+- Avval to'p slime ichidan tashqariga suriladi (keyingi kadrda yana
+  to'qnashmasligi uchun), keyin tezlik hisoblanadi.
+- Tezlik: elastik to'qnashuv formulasi (impuls va energiya saqlanishi),
+  slime massasi katta, to'pniki ~0 deb olinadi, shuning uchun slime
+  tezligi o'zgarmaydi.
+- "Fudge" koeffitsientlari: o'yin his qilinishi uchun sozlanadigan
+  sonlar. Natijaviy tezlik MAX_VELOCITY_X va MAX_VELOCITY_Y bilan
+  cheklanadi (to'p "raketadek" uchib ketmasligi uchun).
+- Haqiqiy fizikadan farq: to'p tezligiga slime ning joriy tezligi
+  qo'shiladi. Natijada to'pni boshqarish osonroq bo'ladi.
+- Bizga foydali: doira-doira to'qnashuv, "avval surib chiqarish, keyin
+  tezlik", tezlikni cheklash, o'yin hissi uchun sozlanadigan koeffitsientlar.
+
+3) Blobby Volley / Blobby Volley 2 (2000, Delphi; v2 2007, C++)
+- Ikki "blob" (qo'lsiz), to'pga bosh bilan uradi. Ekran chetlari devor
+  vazifasini bajaradi, to'p ulardan qaytadi.
+- Qoida: ochkoni faqat xizmat qilayotgan taraf oladi. Xato: to'p o'z
+  tarafingga tushsa yoki bir tomon ketma-ket 3 martadan ko'p tegsa.
+  Haqiqiy voleybolda esa bir o'yinchi ketma-ket tegolmaydi, bu yerda
+  3 martagacha mumkin.
+- G'alaba: 15+ ochko, 2 ochko farq bilan.
+- Rejimlar: kompyuterga qarshi, bitta kompyuterda 2 kishi, tarmoq orqali.
+- v2: C++, SDL/OpenGL, botlar Lua da yoziladi, sozlamalar XML da,
+  replay va maxsus serverlar bor. Brauzer (HTML5) versiyasi ham bor.
+- Bizga foydali: 3 tegish limiti g'oyasi, rejimlar ro'yxati (AI / 2
+  o'yinchi / tarmoq), botni alohida modul qilib yozish.
+
+4) Boshqa o'xshash yo'nalishlar
+- Pong va Pong o'xshash o'yinlar: setka o'rniga o'rtada to'siq,
+  oddiy to'p fizikasi. Eng sodda boshlanish nuqtasi.
+- Box2D bilan yozilgan voleybol namunalari: tayyor fizika dvigateli
+  ishlatiladi. Bizga ehtimol kerak emas, doira fizikasi o'zimiz
+  yozsak ham yetarli.
+
+
+=====================================================
+2-QISM. QO'LLANILADIGAN TEXNIK G'OYALAR
+=====================================================
+
+1) O'yin sikli (game loop) [MANBA: Canvas o'yin qo'llanmalari]
+- Chizish brauzer imkon qadar tez (requestAnimationFrame) bajaradi.
+- Mantiq (fizika) esa qat'iy qadam bilan yangilanadi: vaqt yig'iladi
+  va har FIXED_DT (masalan 1/60 s) yetganda bitta yangilash bajariladi.
+- Kadr vaqtiga chek qo'yiladi (katta kechikishdan keyin yangilashlar
+  ko'payib ketmasligi uchun).
+- Tartib har kadrda: kiritish -> yangilash -> to'qnashuvlar -> chizish.
+
+2) Doira to'qnashuvi [MANBA]
+- Ikki doira to'qnashadi, agar markazlar orasidagi masofa <= r1 + r2.
+- Tez hisoblash uchun masofaning kvadratini solishtiramiz (ildiz yo'q).
+
+3) Holatlar mashinasi [MANBA: Pikachu Volleyball]
+- O'yin oqimi aniq holatlarga bo'linadi va har holatning o'z mantig'i bor.
+
+
+=====================================================
+3-QISM. BIZNING O'YIN ARXITEKTURASI [TAKLIF]
+=====================================================
+
+Platforma: brauzerda ishlaydigan 2D o'yin (HTML5 Canvas + JavaScript).
+Sabab: o'rnatish kerak emas, bitta papkadan ochiladi, yuqoridagi barcha
+namunalar ham shunday ishlaydi.
+
+Tuzilish (MVC, Pikachu Volleyball ga o'xshash):
+- Model (fizika va qoidalar): to'p, o'yinchilar, setka, hisob.
+- View (chizish): Canvas ga rasm chizadi, hech narsani hisoblamaydi.
+- Controller (holatlar mashinasi): o'yin oqimini boshqaradi.
+- Input (kiritish): klaviatura.
+- Keyinroq: AI va audio.
+
+Mumkin bo'lgan fayllar tuzilishi:
+  Volleyball/
+    index.html        - sahifa va Canvas
+    src/
+      main.js         - boshlash, o'yin sikli
+      game.js         - holatlar mashinasi (controller)
+      physics.js      - to'p, o'yinchi, to'qnashuv (model)
+      rules.js        - ochko, xizmat, setka qoidasi
+      render.js       - chizish (view)
+      input.js        - klaviatura
+      ai.js           - kompyuter o'yinchi (keyin)
+      config.js       - barcha sozlanadigan sonlar
+    assets/           - rasm va tovushlar (keyin)
+
+Obyektlar:
+- Ball: x, y, vx, vy, radius.
+- Player: x, y, vx, vy, radius, taraf (chap/o'ng), sakrayaptimi.
+- Net: setka (o'rtada, tik to'siq): x, balandligi.
+- Court: kenglik, balandlik, zamin chizig'i, o'rta chiziq.
+- Score: chap va o'ng taraf ochkosi.
+- Rally: lastTouchSide, touchCount, serveSide (xizmat navbat bilan).
+
+Holatlar (state machine):
+  MENU -> READY (xizmatga tayyorlanish) -> PLAYING (rozigrysh)
+       -> POINT (ochko berildi, qisqa pauza) -> READY ... -> GAME_OVER
+  Bizning qoida: PLAYING da to'p setkaga tegsa, to'pga oxirgi tekkan
+  taraf xato qiladi, qarshi tarafga 1 ochko yoziladi (POINT) va yangi
+  rozigrysh boshlanadi. Hisob nolga tushmaydi.
+
+Qoidalarni kodga o'tkazish:
+- To'p yerga tegdi (zamin chizig'i) -> to'p tushgan tarafning qarshisiga
+  ochko -> holat POINT.
+- To'p setkaga tegdi -> oxirgi tekkan tarafning qarshisiga ochko ->
+  holat POINT -> yangi rozigrysh (hisob saqlanadi).
+- Bir taraf to'pga ketma-ket 3-marta tegdi -> qarshi tarafga ochko.
+- Aniqlash: to'pning o'rta chiziq va setka balandligi bilan kesishishi.
+
+Fizika sozlamalari (config.js) [TAKLIF, boshlang'ich qiymatlar]:
+  Pikachu Volleyball dan misol (bizniki emas, faqat boshlanish uchun):
+  maydon 432 x 304, to'p radiusi 20, o'yinchi 64 x 64, tortishish
+  har kadrda +1, sakrash -16.
+  Bizniki: o'yin sinab ko'rilganda sozlab boramiz.
+  Alohida: MAX_VELOCITY_X, MAX_VELOCITY_Y, to'p sakrash koeffitsienti,
+  tortishish, sakrash kuchi, yurish tezligi.
+
+Boshqaruv [TAKLIF]:
+- 1-o'yinchi: A / D (yurish), W (sakrash).
+- 2-o'yinchi: chap/o'ng strelka, yuqoriga strelka (sakrash).
+
+Rejimlar [TAKLIF, bosqichma-bosqich]:
+1. Bitta kompyuterda 2 o'yinchi (HOZIR).
+2. Kompyuterga qarshi (AI): QO'SHILDI (menyudan: oson / o'rta / qiyin).
+3. Tarmoq orqali: hozircha rejada yo'q.
+
+
+=====================================================
+4-QISM. YARATISH BOSQICHLARI [TAKLIF]
+=====================================================
+1. Bo'sh sahifa va Canvas, o'yin sikli (qat'iy qadam bilan).
+2. Maydon, zamin, setka chizish.
+3. To'p: tortishish, zamin va devorlardan qaytish.
+4. O'yinchi: yurish va sakrash (chap va o'ng taraf).
+5. To'p va o'yinchi to'qnashuvi (doira-doira, avval surib chiqarish).
+6. Setka bilan to'qnashuv va bizning qoida (ochko + yangi rozigrysh).
+7. Ochko hisobi, xizmat, holatlar mashinasi.
+8. Menyu, g'alaba sharti va tugash ekrani.
+9. AI.
+10. Tovush, chiroyli grafika, sozlash.
+
+
+=====================================================
+5-QISM. QABUL QILINGAN QARORLAR (2026-12-17)
+=====================================================
+1. Setkaga tegsa: faqat joriy rozigrysh tugaydi, hisob saqlanadi.
+   To'pga oxirgi tekkan tarafning qarshisiga 1 ochko yoziladi va
+   yangi rozigrysh boshlanadi. (Batafsil: Логика, 1-qism.)
+2. Har tarafda bittadan o'yinchi.
+3. G'alaba sharti (o'yin tugashi): 15 ochko va kamida 2 ochko farq.
+   25 ochko va setlar kerak emas.
+4. Xizmat navbat bilan beriladi.
+5. To'qnashuv: to'rtburchak usuli.
+6. To'pga ketma-ket 3-tegishda qarshi tarafga ochko.
+7. Kuchli zarba va yiqilib sakrash kerak emas. Faqat yurish, sakrash
+   va sakrab turib oddiy zarba.
+8. AI keyinroq qo'shiladigan edi: QO'SHILDI (src/ai.js, Логика 6.12).
+9. Texnologiya: HTML + JavaScript (Canvas).
+10. Rejim: hozir 2 kishi. AI keyinroq.
+
+Hal bo'lmay qolgan masalalar Логика faylining 7-qismida.
+
+
+Manbalar:
+- https://github.com/gorisanson/pikachu-volleyball
+- https://bill-prin.vercel.app/articles/curious-physics-of-slime-volleyball
+- https://en.wikipedia.org/wiki/Blobby_Volley
+- https://github.com/fabioarnold/blobbyvolley2
+- https://github.com/jcarrano/cslime
+- https://libregamewiki.org/Blobby_Volley_2
+- https://app.cinevva.com/tutorials/canvas-2d-game-loop
