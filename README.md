@@ -45,4 +45,6 @@ src/main.js       o'yin sikli
 tests/            mantiq testlari (node tests/logic.test.js)
 ```
 
-Loyiha hujjatlari: `O'yin xaqida` (qoidalar), `Архитектор` (tuzilish), `Логика` (logika).
+To'liq qo'llanma: [Кулланма.md](%D0%9A%D1%83%D0%BB%D0%BB%D0%B0%D0%BD%D0%BC%D0%B0.md)
+
+Boshqa hujjatlar: `O'yin xaqida` (qoidalar), `Архитектор` (tuzilish), `Логика` (logika).
